@@ -48,9 +48,11 @@ progress{width:100%;accent-color:var(--acc)}
 <label class="s">Iftiin<input type="range" id="br" min="-.25" max=".25" step=".01" value=".03"></label>
 <label class="s">Kala saar<input type="range" id="co" min=".7" max="1.6" step=".01" value="1.12"></label>
 <label class="s">Midab<input type="range" id="sa" min="0" max="2" step=".01" value="1.15"></label>
+<label class="s">Xawaare<select id="sp"><option value="0.5">0.5x (aad u gaabis)</option><option value="0.75">0.75x</option><option value="1" selected>1x (caadi)</option><option value="1.5">1.5x</option><option value="2">2x (degdeg)</option></select></label>
 <button id="go" type="button">Samee fiidiyowga cusub</button>
 <progress id="pr" max="1" value="0" hidden></progress>
 <button id="dl" type="button" hidden>Soo deji fiidiyowga</button>
+<button id="po" type="button" hidden>Post garee / la wadaag</button>
 </section>
 <p id="msg" role="status" style="margin-top:12px"></p>
 </main>
@@ -89,7 +91,7 @@ requestAnimationFrame(draw);
 
 $('file').onchange=e=>{
 const f=e.target.files[0];if(!f||!gl||busy)return;
-URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);v.loop=true;$('dl').hidden=true;say('');
+URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);v.loop=true;speed();$('dl').hidden=$('po').hidden=true;say('');
 v.play().catch(()=>say('Fiidiyowga lama furi karo. Isku day MP4 kale.'));
 };
 v.onerror=()=>say('Fiidiyowgan lama akhrin karo. Isku day MP4.');
@@ -105,6 +107,13 @@ $('h1').onclick=()=>trim(0,v.duration/2);
 $('h2').onclick=()=>trim(v.duration/2,v.duration);
 $('hdr').onclick=()=>{$('sh').value=1.1;$('br').value=.02;$('co').value=1.25;$('sa').value=1.35};
 $('cl').onclick=()=>{$('sh').value=-.5;$('br').value=-.04;$('co').value=1.04;$('sa').value=1};
+const speed=()=>{v.defaultPlaybackRate=v.playbackRate=+$('sp').value};
+$('sp').onchange=speed;
+$('po').onclick=async()=>{
+const files=[new File([out],'fiidiyow-cusub.'+ext,{type:out.type})];
+if(!navigator.canShare||!navigator.canShare({files})){say('Toos looma wadaagi karo. Marka hore soo deji, kadibna post garee.');return}
+try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')say('Lama wadaagin. Soo deji, kadibna post garee.')}
+};
 const hold=x=>()=>raw=x;
 $('cmp').onpointerdown=hold(true);
 ['onpointerup','onpointerleave','onpointercancel'].forEach(n=>$('cmp')[n]=hold(false));
@@ -114,7 +123,7 @@ const from=+$('ta').value,to=Math.min(+$('tb').value,v.duration);
 if(!(from>=0&&to>from)){say('Waqtiga bilowga waa inuu ka yar yahay dhammaadka.');return}
 if(!window.MediaRecorder||!c.captureStream){say('Browser-kan ma duubi karo. Isku day Chrome.');return}
 const lock=x=>{busy=x;$('go').disabled=$('file').disabled=x;$('pr').hidden=!x};
-lock(true);$('dl').hidden=true;say('Waa la diyaarinayaa. Ha xirin bogga; waqtigu wuxuu la mid yahay dhererka fiidiyowga.');
+lock(true);speed();$('dl').hidden=$('po').hidden=true;say('Waa la diyaarinayaa. Ha xirin bogga; waqtigu wuxuu la mid yahay dhererka fiidiyowga.');
 try{
 const stream=c.captureStream(30);
 try{
@@ -125,7 +134,7 @@ audio.dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
 const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
 const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:$('q').value==='4k'?3e7:8e6}),parts=[];
 rec.ondataavailable=e=>parts.push(e.data);
-rec.onstop=()=>{out=new Blob(parts,{type});ext=type.split('/')[1];lock(false);$('dl').hidden=false;say('Diyaar! Riix "Soo deji".');v.loop=true;v.play()};
+rec.onstop=()=>{out=new Blob(parts,{type});ext=type.split('/')[1];lock(false);$('dl').hidden=false;$('po').hidden=!!window.claude;say('Diyaar! Riix "Soo deji".');v.loop=true;v.play()};
 v.pause();v.loop=false;
 if(Math.abs(v.currentTime-from)>.01){await new Promise(r=>{v.onseeked=r;v.currentTime=from})}
 v.ontimeupdate=()=>{if(busy&&v.currentTime>=to&&rec.state!=='inactive'){rec.stop();v.pause()}};
