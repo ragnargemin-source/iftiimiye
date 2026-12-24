@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="so">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iftiimiye: hagaaji fiidiyowgaaga</title>
+<meta name="claude:search" content="A Somali-language video enhancer. You choose a video, adjust sharpness, light and color, compare with the original, then save an upscaled copy. Processing happens in the browser.">
+<style>
+:root{--bg:#eef3fb;--card:#fff;--ink:#10213d;--mut:#4d5d78;--line:#c9d5ea;--acc:#1d55d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1626;--card:#16233b;--ink:#eaf1ff;--mut:#a6b6d4;--line:#2c3d5f;--acc:#4f83f5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1626;--card:#16233b;--ink:#eaf1ff;--mut:#a6b6d4;--line:#2c3d5f;--acc:#4f83f5;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px}
+h1{font-size:2rem;line-height:1.15;margin:0 0 8px}
+p{color:var(--mut);margin:0 0 16px}
+.drop{display:block;border:2px dashed var(--acc);border-radius:14px;padding:32px 16px;text-align:center;background:var(--card);font-weight:600;cursor:pointer}
+.drop:focus-within{outline:3px solid var(--acc)}
+input[type=file]{position:absolute;opacity:0;width:1px}
+canvas{width:100%;max-height:60vh;object-fit:contain;background:#000;border-radius:12px}
+label.s{display:grid;grid-template-columns:90px 1fr;gap:10px;margin:10px 0}
+input[type=range]{width:100%;accent-color:var(--acc)}
+button{width:100%;padding:13px;margin-top:10px;font:600 1rem system-ui;border:2px solid var(--acc);border-radius:10px;background:var(--acc);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--ink)}
+button:disabled{opacity:.5}
+progress{width:100%;accent-color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Fiidiyowgaaga ka dhig mid cad</h1>
+<p>Soo geli fiidiyow, hagaaji iftiinka iyo cadaanta, kadibna soo deji. Fiidiyowgaagu qalabkaaga kama baxo.</p>
+<label class="drop">Dooro fiidiyow<input id="file" type="file" accept="video/*"></label>
+<section id="ed" hidden>
+<p id="info" style="margin-top:16px"></p>
+<canvas id="c"></canvas>
+<button class="alt" id="cmp" type="button">Riix oo hay si aad u aragto kii hore</button>
+<label class="s">Tayada<select id="q"><option value="2">HD (2x)</option><option value="4k">4K</option></select></label>
+<button class="alt" id="hdr" type="button">Muuqaal HDR u eg</button>
+<label class="s">Ka bilow (il.)<input type="number" id="ta" min="0" step=".1"></label>
+<label class="s">Ku jooji (il.)<input type="number" id="tb" min="0" step=".1"></label>
+<button class="alt" id="h1" type="button">Qaado nuska hore</button>
+<button class="alt" id="h2" type="button">Qaado nuska dambe</button>
+<label class="s">Cadaan<input type="range" id="sh" min="0" max="2" step=".05" value=".8"></label>
+<label class="s">Iftiin<input type="range" id="br" min="-.25" max=".25" step=".01" value=".03"></label>
+<label class="s">Kala saar<input type="range" id="co" min=".7" max="1.6" step=".01" value="1.12"></label>
+<label class="s">Midab<input type="range" id="sa" min="0" max="2" step=".01" value="1.15"></label>
+<button id="go" type="button">Samee fiidiyowga cusub</button>
+<progress id="pr" max="1" value="0" hidden></progress>
+<button id="dl" type="button" hidden>Soo deji fiidiyowga</button>
+</section>
+<p id="msg" role="status" style="margin-top:12px"></p>
+</main>
+<video id="v" playsinline muted loop hidden></video>
+<script>
+const $=id=>document.getElementById(id),v=$('v'),c=$('c'),say=t=>$('msg').textContent=t;
+const gl=c.getContext('webgl');
+let raw=false,busy=false,out,ext,audio;
+if(gl){
+const p=gl.createProgram();
+[[gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x+1.,1.-a.y)/2.;gl_Position=vec4(a,0,1);}'],
+[gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 u;uniform sampler2D t;uniform vec2 d;uniform float s,b,k,m;
+void main(){vec3 o=texture2D(t,u).rgb;
+vec3 n=(texture2D(t,u+vec2(d.x,0)).rgb+texture2D(t,u-vec2(d.x,0)).rgb+texture2D(t,u+vec2(0,d.y)).rgb+texture2D(t,u-vec2(0,d.y)).rgb)/4.;
+vec3 x=o+(o-n)*s;x=(x-.5)*k+.5+b;x=mix(vec3(dot(x,vec3(.299,.587,.114))),x,m);gl_FragColor=vec4(x,1);}`]].forEach(([type,src])=>{const h=gl.createShader(type);gl.shaderSource(h,src);gl.compileShader(h);gl.attachShader(p,h)});
+gl.linkProgram(p);gl.useProgram(p);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+for(const n of ['WRAP_S','WRAP_T'])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+n],gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+const U=n=>gl.getUniformLocation(p,n);
+(function draw(){
+if(v.readyState>=2){
+gl.viewport(0,0,c.width,c.height);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,v);
+gl.uniform2f(U('d'),1/v.videoWidth,1/v.videoHeight);
+[['s','sh',0],['b','br',0],['k','co',1],['m','sa',1]].forEach(([n,id,z])=>gl.uniform1f(U(n),raw?z:+$(id).value));
+gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+if(busy)$('pr').value=(v.currentTime-$('ta').value)/($('tb').value-$('ta').value);
+}
+requestAnimationFrame(draw);
+})();
+}else say('Browser-kan ma taageero hagaajinta. Isku day Chrome.');
+
+$('file').onchange=e=>{
+const f=e.target.files[0];if(!f||!gl||busy)return;
+URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);v.loop=true;$('dl').hidden=true;say('');
+v.play().catch(()=>say('Fiidiyowga lama furi karo. Isku day MP4 kale.'));
+};
+v.onerror=()=>say('Fiidiyowgan lama akhrin karo. Isku day MP4.');
+function size(){
+const w=v.videoWidth,h=v.videoHeight,m=Math.max(w,h),z=$('q').value==='4k'?3840/m:Math.min(2,1920/m);
+c.width=Math.round(w*z/2)*2;c.height=Math.round(h*z/2)*2;
+$('info').textContent=`Cabbirka: ${w}×${h} → ${c.width}×${c.height}`;$('ed').hidden=false;
+}
+const trim=(a,b)=>{$('ta').value=a.toFixed(1);$('tb').value=b.toFixed(1)};
+v.onloadedmetadata=()=>{size();trim(0,v.duration)};
+$('q').onchange=size;
+$('h1').onclick=()=>trim(0,v.duration/2);
+$('h2').onclick=()=>trim(v.duration/2,v.duration);
+$('hdr').onclick=()=>{$('sh').value=1.1;$('br').value=.02;$('co').value=1.25;$('sa').value=1.35};
+const hold=x=>()=>raw=x;
+$('cmp').onpointerdown=hold(true);
+['onpointerup','onpointerleave','onpointercancel'].forEach(n=>$('cmp')[n]=hold(false));
+
+$('go').onclick=async()=>{
+const from=+$('ta').value,to=Math.min(+$('tb').value,v.duration);
+if(!(from>=0&&to>from)){say('Waqtiga bilowga waa inuu ka yar yahay dhammaadka.');return}
+if(!window.MediaRecorder||!c.captureStream){say('Browser-kan ma duubi karo. Isku day Chrome.');return}
+const lock=x=>{busy=x;$('go').disabled=$('file').disabled=x;$('pr').hidden=!x};
+lock(true);$('dl').hidden=true;say('Waa la diyaarinayaa. Ha xirin bogga; waqtigu wuxuu la mid yahay dhererka fiidiyowga.');
+try{
+const stream=c.captureStream(30);
+try{
+if(!audio){const ac=new AudioContext(),dest=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(dest);audio={ac,dest};v.muted=false}
+await audio.ac.resume();
+audio.dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+}catch(e){say('Codka lama qaadan karo; muuqaalka kaliya ayaa la duubayaa.')}
+const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:$('q').value==='4k'?3e7:8e6}),parts=[];
+rec.ondataavailable=e=>parts.push(e.data);
+rec.onstop=()=>{out=new Blob(parts,{type});ext=type.split('/')[1];lock(false);$('dl').hidden=false;say('Diyaar! Riix "Soo deji".');v.loop=true;v.play()};
+v.pause();v.loop=false;
+if(Math.abs(v.currentTime-from)>.01){await new Promise(r=>{v.onseeked=r;v.currentTime=from})}
+v.ontimeupdate=()=>{if(busy&&v.currentTime>=to&&rec.state!=='inactive'){rec.stop();v.pause()}};
+v.onended=()=>{if(rec.state!=='inactive')rec.stop()};
+rec.start(1000);await v.play();
+}catch(e){lock(false);say('Waxbaa khaldamay. Dib u soo geli bogga oo isku day fiidiyow gaaban.')}
+};
+$('dl').onclick=async()=>{
+const name='fiidiyow-cusub.'+ext;
+try{
+const d=window.claude&&await window.claude.use('downloads');
+if(d)await d.save({filename:name,data:out});
+else if(window.claude)say('Soo dejintu halkan kama shaqeyso.');
+else{const a=document.createElement('a');a.href=URL.createObjectURL(out);a.download=name;a.click()}
+}catch(e){say('Lama kaydin. Isku day mar kale ama isticmaal fiidiyow gaaban.')}
+};
+</script>
+</body>
+</html>
