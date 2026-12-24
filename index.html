@@ -43,7 +43,8 @@ progress{width:100%;accent-color:var(--acc)}
 <label class="s">Ku jooji (il.)<input type="number" id="tb" min="0" step=".1"></label>
 <button class="alt" id="h1" type="button">Qaado nuska hore</button>
 <button class="alt" id="h2" type="button">Qaado nuska dambe</button>
-<label class="s">Cadaan<input type="range" id="sh" min="0" max="2" step=".05" value=".8"></label>
+<button class="alt" id="cl" type="button">Ka saar shucaaca (nadiifi)</button>
+<label class="s">Cadaan<input type="range" id="sh" min="-1" max="2" step=".05" value=".8"></label>
 <label class="s">Iftiin<input type="range" id="br" min="-.25" max=".25" step=".01" value=".03"></label>
 <label class="s">Kala saar<input type="range" id="co" min=".7" max="1.6" step=".01" value="1.12"></label>
 <label class="s">Midab<input type="range" id="sa" min="0" max="2" step=".01" value="1.15"></label>
@@ -103,6 +104,7 @@ $('q').onchange=size;
 $('h1').onclick=()=>trim(0,v.duration/2);
 $('h2').onclick=()=>trim(v.duration/2,v.duration);
 $('hdr').onclick=()=>{$('sh').value=1.1;$('br').value=.02;$('co').value=1.25;$('sa').value=1.35};
+$('cl').onclick=()=>{$('sh').value=-.5;$('br').value=-.04;$('co').value=1.04;$('sa').value=1};
 const hold=x=>()=>raw=x;
 $('cmp').onpointerdown=hold(true);
 ['onpointerup','onpointerleave','onpointercancel'].forEach(n=>$('cmp')[n]=hold(false));
