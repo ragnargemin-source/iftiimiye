@@ -36,6 +36,9 @@ progress{width:100%;accent-color:var(--acc)}
 <section id="ed" hidden>
 <p id="info" style="margin-top:16px"></p>
 <canvas id="c"></canvas>
+<label class="s">Meesha<input type="range" id="sk" min="0" max="1000" value="0"></label>
+<button class="alt" id="pp" type="button">Jooji / Daar</button>
+<label class="s">Weyneeye<input type="range" id="zm" min="1" max="4" step=".1" value="1"></label>
 <button class="alt" id="cmp" type="button">Riix oo hay si aad u aragto kii hore</button>
 <label class="s">Tayada<select id="q"><option value="2">HD (2x)</option><option value="4k">4K</option></select></label>
 <button class="alt" id="hdr" type="button">Muuqaal HDR u eg</button>
@@ -48,7 +51,7 @@ progress{width:100%;accent-color:var(--acc)}
 <label class="s">Iftiin<input type="range" id="br" min="-.25" max=".25" step=".01" value=".03"></label>
 <label class="s">Kala saar<input type="range" id="co" min=".7" max="1.6" step=".01" value="1.12"></label>
 <label class="s">Midab<input type="range" id="sa" min="0" max="2" step=".01" value="1.15"></label>
-<label class="s">Xawaare<select id="sp"><option value="0.5">0.5x (aad u gaabis)</option><option value="0.75">0.75x</option><option value="1" selected>1x (caadi)</option><option value="1.5">1.5x</option><option value="2">2x (degdeg)</option></select></label>
+<label class="s">Xawaare<select id="sp"><option value="0.5">0.5x (aad u gaabis)</option><option value="0.75">0.75x</option><option value="1" selected>1x (caadi)</option><option value="1.5">1.5x</option><option value="2">2x (degdeg)</option><option value="3">3x (aad u degdeg)</option></select></label>
 <button id="go" type="button">Samee fiidiyowga cusub</button>
 <progress id="pr" max="1" value="0" hidden></progress>
 <button id="dl" type="button" hidden>Soo deji fiidiyowga</button>
@@ -63,7 +66,7 @@ const gl=c.getContext('webgl');
 let raw=false,busy=false,out,ext,audio;
 if(gl){
 const p=gl.createProgram();
-[[gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 u;void main(){u=vec2(a.x+1.,1.-a.y)/2.;gl_Position=vec4(a,0,1);}'],
+[[gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 u;uniform float z;void main(){u=vec2(a.x,-a.y)/(2.*z)+.5;gl_Position=vec4(a,0,1);}'],
 [gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 u;uniform sampler2D t;uniform vec2 d;uniform float s,b,k,m;
 void main(){vec3 o=texture2D(t,u).rgb;
 vec3 n=(texture2D(t,u+vec2(d.x,0)).rgb+texture2D(t,u-vec2(d.x,0)).rgb+texture2D(t,u+vec2(0,d.y)).rgb+texture2D(t,u-vec2(0,d.y)).rgb)/4.;
@@ -82,7 +85,10 @@ gl.viewport(0,0,c.width,c.height);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,v);
 gl.uniform2f(U('d'),1/v.videoWidth,1/v.videoHeight);
 [['s','sh',0],['b','br',0],['k','co',1],['m','sa',1]].forEach(([n,id,z])=>gl.uniform1f(U(n),raw?z:+$(id).value));
+gl.uniform1f(U('z'),+$('zm').value);
 gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+if(document.activeElement!==$('sk'))$('sk').value=v.currentTime/v.duration*1000||0;
+$('sk').disabled=$('pp').disabled=busy;
 if(busy)$('pr').value=(v.currentTime-$('ta').value)/($('tb').value-$('ta').value);
 }
 requestAnimationFrame(draw);
@@ -114,6 +120,9 @@ const files=[new File([out],'fiidiyow-cusub.'+ext,{type:out.type})];
 if(!navigator.canShare||!navigator.canShare({files})){say('Toos looma wadaagi karo. Marka hore soo deji, kadibna post garee.');return}
 try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')say('Lama wadaagin. Soo deji, kadibna post garee.')}
 };
+$('sk').oninput=()=>{v.currentTime=$('sk').value/1000*v.duration};
+$('sk').onchange=()=>$('sk').blur();
+$('pp').onclick=()=>{v.paused?v.play():v.pause()};
 const hold=x=>()=>raw=x;
 $('cmp').onpointerdown=hold(true);
 ['onpointerup','onpointerleave','onpointercancel'].forEach(n=>$('cmp')[n]=hold(false));
