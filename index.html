@@ -38,6 +38,7 @@ progress{width:100%;accent-color:var(--acc)}
 <canvas id="c"></canvas>
 <label class="s">Meesha<input type="range" id="sk" min="0" max="1000" value="0"></label>
 <button class="alt" id="pp" type="button">Jooji / Daar</button>
+<button class="alt" id="snd" type="button">🔊 Daar codka</button>
 <label class="s">Weyneeye<input type="range" id="zm" min="1" max="4" step=".1" value="1"></label>
 <button class="alt" id="cmp" type="button">Riix oo hay si aad u aragto kii hore</button>
 <label class="s">Tayada<select id="q"><option value="2">HD (2x)</option><option value="4k">4K</option></select></label>
@@ -123,6 +124,8 @@ try{await navigator.share({files})}catch(e){if(e.name!=='AbortError')say('Lama w
 $('sk').oninput=()=>{v.currentTime=$('sk').value/1000*v.duration};
 $('sk').onchange=()=>$('sk').blur();
 $('pp').onclick=()=>{v.paused?v.play():v.pause()};
+$('snd').onclick=()=>{v.muted=!v.muted;if(!v.muted&&audio)audio.ac.resume();v.play()};
+v.onvolumechange=()=>{$('snd').textContent=v.muted?'🔊 Daar codka':'🔇 Aamusi codka'};
 const hold=x=>()=>raw=x;
 $('cmp').onpointerdown=hold(true);
 ['onpointerup','onpointerleave','onpointercancel'].forEach(n=>$('cmp')[n]=hold(false));
@@ -136,7 +139,8 @@ lock(true);speed();$('dl').hidden=$('po').hidden=true;say('Waa la diyaarinayaa. 
 try{
 const stream=c.captureStream(30);
 try{
-if(!audio){const ac=new AudioContext(),dest=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(dest);audio={ac,dest};v.muted=false}
+if(!audio){let src;const ac=new AudioContext(),dest=ac.createMediaStreamDestination();src=ac.createMediaElementSource(v);src.connect(dest);src.connect(ac.destination);audio={ac,dest}}
+v.muted=false;
 await audio.ac.resume();
 audio.dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
 }catch(e){say('Codka lama qaadan karo; muuqaalka kaliya ayaa la duubayaa.')}
