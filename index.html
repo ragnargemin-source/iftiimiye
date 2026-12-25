@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Iftiimiye: hagaaji fiidiyowgaaga</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d55d6">
+<link rel="icon" href="icon-192.png">
 <meta name="claude:search" content="A Somali-language video enhancer. You choose a video, adjust sharpness, light and color, compare with the original, then save an upscaled copy. Processing happens in the browser.">
 <style>
 :root{--bg:#eef3fb;--card:#fff;--ink:#10213d;--mut:#4d5d78;--line:#c9d5ea;--acc:#1d55d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -30,6 +33,7 @@ progress{width:100%;accent-color:var(--acc)}
 </head>
 <body>
 <main>
+<img src="logo.jpg" alt="Iftiimiye" style="width:100%;border-radius:14px;margin-bottom:16px">
 <h1>Fiidiyowgaaga ka dhig mid cad</h1>
 <p>Soo geli fiidiyow, hagaaji iftiinka iyo cadaanta, kadibna soo deji. Fiidiyowgaagu qalabkaaga kama baxo.</p>
 <label class="drop">Dooro fiidiyow<input id="file" type="file" accept="video/*"></label>
@@ -165,5 +169,6 @@ else{const a=document.createElement('a');a.href=URL.createObjectURL(out);a.downl
 }catch(e){say('Lama kaydin. Isku day mar kale ama isticmaal fiidiyow gaaban.')}
 };
 </script>
+<script>if('serviceWorker' in navigator&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
