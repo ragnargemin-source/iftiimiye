@@ -2,7 +2,7 @@ name: APK
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/apk.yml']
+    paths: ['.github/workflows/apk.yml','build.sh']
 permissions:
   contents: write
 jobs:
@@ -11,67 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+        with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Samee mashruuca
-        run: |
-          mkdir -p a/app/src/main/java/so/iftiimiye a/app/src/main/res/drawable
-          cp icon-512.png a/app/src/main/res/drawable/icon.png
-          cd a
-          cat > settings.gradle <<'E'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          include ':app'
-          E
-          cat > app/build.gradle <<'E'
-          plugins { id 'com.android.application' version '8.7.3' }
-          android {
-            namespace 'so.iftiimiye'
-            compileSdk 35
-            defaultConfig { applicationId 'so.iftiimiye'; minSdk 29; targetSdk 34; versionCode 1; versionName '1.0' }
-            buildTypes { release { signingConfig signingConfigs.debug } }
-          }
-          E
-          cat > app/src/main/AndroidManifest.xml <<'E'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET"/>
-            <application android:label="Iftiimiye" android:icon="@drawable/icon"
-                android:theme="@android:style/Theme.Material.NoActionBar">
-              <activity android:name=".Main" android:exported="true"
-                  android:configChanges="orientation|screenSize|keyboardHidden">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN"/>
-                  <category android:name="android.intent.category.LAUNCHER"/>
-                </intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          E
-          cat > app/src/main/java/so/iftiimiye/Main.java <<'E'
-          package so.iftiimiye;
-          import android.app.Activity;
-          import android.content.*;
-          import android.net.Uri;
-          import android.os.*;
-          import android.provider.MediaStore;
-          import android.util.Base64;
-          import android.webkit.*;
-          import android.widget.Toast;
-          import java.io.OutputStream;
-
-          public class Main extends Activity {
-            WebView w;
-            ValueCallback<Uri[]> cb;
-            OutputStream out;
-
-            protected void onCreate(Bundle b) {
-              super.onCreate(b);
-              w = new WebView(this);
-              setContentView(w);
-              WebSettings s = w.getSettings();
-              s.setJavaScriptEnabled(true);
-              s.setDomStorageEnabled
+        with: {gradle-version: '8.9'}
+      - run: bash build.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
